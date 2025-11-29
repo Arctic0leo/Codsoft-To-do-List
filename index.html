@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>To-Do App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1: #f7f3ff;
+      --bg2: #fffef6;
+      --muted: #7b7b8a;
+      --radius: 20px;
+      --card-shadow: 0 10px 20px rgba(20,20,40,0.05);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:'Poppins',sans-serif;
+      background: linear-gradient(180deg,var(--bg1), var(--bg2));
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px;
+    }
+
+    /* App Frame */
+    .app {
+      width:920px;
+      max-width:98%;
+      background: linear-gradient(180deg, rgba(250,250,250,0.85), rgba(250,250,250,0.9));
+      border-radius:22px;
+      padding:22px;
+      box-shadow:0 20px 50px rgba(40,20,80,0.08);
+      display:grid;
+      grid-template-columns:320px 1fr;
+      gap:20px;
+      align-items:start;
+    }
+
+    /* Left - header / controls */
+    .sidebar { padding:12px; }
+    .brand{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+    .logo{
+      width:54px;height:54px;border-radius:12px;
+      background: linear-gradient(140deg,#ffd6e0,#d0f0ff);
+      display:grid;place-items:center;font-weight:800;color:#fff;
+      box-shadow:0 8px 18px rgba(200,150,200,0.12)
+    }
+    .title{ font-size:18px; font-weight:500; color:#2b2640; }
+    .subtitle{ color:var(--muted); font-size:13px; margin-top:2px; }
+
+    /* Progress ring */
+    .progress-wrap{ margin:18px 0 8px 0; display:flex; gap:12px; align-items:center; }
+    .ring{ width:84px;height:84px; display:grid; place-items:center; position:relative; }
+    .ring svg { transform: rotate(-90deg); }
+    .ring .center { position:absolute; font-weight:600; color:#2b2640; }
+
+    .controls { margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+    .add-btn{
+      background: linear-gradient(90deg,#ffd6e0,#c6f0ff);
+      border:none;padding:12px;border-radius:12px;font-weight:700;cursor:pointer;
+      box-shadow:0 10px 24px rgba(200,150,200,0.08)
+    }
+
+    .search{ display:flex; gap:8px; align-items:center; background:rgba(250,250,250,0.8);
+      padding:10px;border-radius:12px; box-shadow: inset 0 1px 6px rgba(0,0,0,0.03); }
+    .search input{ border:0; outline:0; background:transparent; width:100%; font-size:14px; }
+
+    .mood-legend{ margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; }
+    .mood{
+      padding:8px 10px; border-radius:10px; font-weight:600; cursor:pointer; font-size:13px;
+      user-select:none; border:1px solid rgba(0,0,0,0.03); background:rgba(255,255,255,0.8)
+    }
+    .mood.active{ box-shadow:0 6px 18px rgba(70,40,120,0.07); transform:translateY(-3px); }
+
+    .toolbar{ display:flex; gap:12px; margin-top:14px; flex-wrap:wrap; }
+    .chip{ padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.8); cursor:pointer; font-weight:600; }
+
+    /* Right - timeline area */
+    .timeline-area{
+      position:relative;
+      padding:18px 20px;
+      background: linear-gradient(180deg,#f0e7ff,#e6fcff);
+      border-radius:14px;
+      min-height:520px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.02);
+    }
+
+    .timeline-line{
+      position:absolute; left:150px; top:40px; bottom:40px; width:6px;
+      background: linear-gradient(180deg,#f0e7ff,#e6fcff); border-radius:6px;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.02);
+    }
+
+    .task-list{ position:relative; padding-left:42px; }
+
+    .task-card{
+      width: calc(100% - 220px);
+      max-width:520px;
+      border-radius:14px;
+      padding:14px 16px;
+      margin:18px 0;
+      background:rgba(255,255,255,0.9);
+      box-shadow:var(--card-shadow);
+      position:relative;
+      transition: transform .45s cubic-bezier(.2,.9,.2,1), opacity .35s;
+      cursor:pointer;
+      display:flex; gap:12px; align-items:center;
+    }
+
+    .task-point{
+      position:absolute; left:-54px; top:18px; width:28px; height:28px; border-radius:50%;
+      box-shadow:0 6px 18px rgba(0,0,0,0.06); display:grid;place-items:center;font-weight:700;color:#fff;font-size:12px;
+    }
+
+    .task-left{ flex:1; }
+    .task-title{ font-weight:600; color:#2b2640; margin-bottom:6px; }
+    .task-meta{ font-size:13px; color:var(--muted); }
+    .task-actions{ display:flex; gap:8px; align-items:center; }
+    .icon-btn{ border:0; background:transparent; padding:8px; border-radius:8px; cursor:pointer; font-weight:700; }
+
+    /* mood classes */
+    .mood-calm{ background: linear-gradient(135deg,#e6f7ff,#d7f1ff); color:#2b5473; border-left:6px solid #9fd8ff; }
+    .mood-urgent{ background: linear-gradient(135deg,#ffe6ea,#ffd9e6); color:#7a2635; border-left:6px solid #ff9fb3; }
+    .mood-creative{ background: linear-gradient(135deg,#fff0d6,#fff3e1); color:#6b4a20; border-left:6px solid #ffd07a; }
+    .mood-quick{ background: linear-gradient(135deg,#e9ffe9,#e6fff0); color:#13784b; border-left:6px solid #a7f0b6; }
+
+    .completed{ transform:translateX(40px) scale(.98); opacity:.48; filter:grayscale(.1); text-decoration:line-through; }
+
+    .time-bubble{ font-size:12px; color:var(--muted); background:rgba(255,255,255,0.8); padding:6px 8px; border-radius:10px; border:1px solid rgba(0,0,0,0.03); }
+
+    @media (max-width:920px){
+      .app{ grid-template-columns: 1fr; }
+      .timeline-line{ left:22px; }
+      .task-card{ width: calc(100% - 120px); margin-left:60px; }
+      .task-point{ left:-38px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app" id="app">
+    <div class="sidebar">
+      <div class="brand">
+        <div class="logo">Arctic</div>
+        <div>
+          <div class="title">To-Do Task App</div>
+          <div class="subtitle">Timeline • Mood-based</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="ring" id="ringWrap">
+          <svg width="84" height="84" viewBox="0 0 84 84">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#a2d2ff"/><stop offset="1" stop-color="#ffc8dd"/></linearGradient>
+            </defs>
+            <circle cx="42" cy="42" r="34" stroke="#eef2ff" stroke-width="10" fill="none"></circle>
+            <circle id="progressCircle" cx="42" cy="42" r="34" stroke="url(#g1)" stroke-width="10" stroke-linecap="round" fill="none"
+                    stroke-dasharray="213.6" stroke-dashoffset="213.6"></circle>
+          </svg>
+          <div class="center" id="ringCenter">0%</div>
+        </div>
+
+        <div>
+          <div style="font-weight:600;color:#2b2640">Today's Progress</div>
+          <div class="progress-note">Complete tasks to watch them slide away</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="add-btn" id="openAdd">＋ Add New Task</button>
+
+        <div class="search">
+          🔎 <input id="search" placeholder="Search tasks or time...">
+        </div>
+
+        <div style="font-size:13px;color:var(--muted);margin-top:8px">Filter by mood</div>
+        <div class="mood-legend" id="moodLegend">
+          <div class="mood active" data-mood="all">All</div>
+          <div class="mood" data-mood="calm">Calm</div>
+          <div class="mood" data-mood="urgent">Urgent</div>
+          <div class="mood" data-mood="creative">Creative</div>
+          <div class="mood" data-mood="quick">Quick</div>
+        </div>
+
+        <div class="toolbar">
+          <div class="chip" id="clearCompleted">Clear Completed</div>
+          <div class="chip" id="sortTime">Sort by Time</div>
+          <div class="chip" id="reset">Reset Demo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline-area">
+      <div class="timeline-line"></div>
+      <div class="task-list" id="taskList"></div>
+    </div>
+  </div>
+
+  <!-- Modal for Add/Edit -->
+  <div id="modal" style="display:none;position:fixed;inset:0;background:rgba(10,10,20,0.35);backdrop-filter:blur(2px);align-items:center;justify-content:center;">
+    <div style="width:420px;max-width:95%;background:#fff;padding:18px;border-radius:14px;box-shadow:0 20px 40px rgba(20,20,40,0.15)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-weight:700" id="modalTitle">Create Task</div>
+        <button id="closeModal" style="border:0;background:transparent;font-weight:700;cursor:pointer">✖</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input id="taskText" placeholder="Task title" style="padding:10px;border-radius:10px;border:1px solid #eee;font-size:14px">
+        <input id="taskTime" placeholder="Time (e.g. 10:30 AM)" style="padding:10px;border-radius:10px;border:1px solid #eee;font-size:14px">
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="font-size:13px;color:#666">Mood:</label>
+          <select id="taskMood" style="padding:8px;border-radius:8px;border:1px solid #eee;font-weight:600">
+            <option value="calm">Calm</option>
+            <option value="urgent">Urgent</option>
+            <option value="creative">Creative</option>
+            <option value="quick">Quick</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button id="saveTask" style="padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,#a2d2ff,#ffc8dd);font-weight:700;cursor:pointer">Save</button>
+          <button id="cancelTask" style="padding:10px 14px;border-radius:10px;border:0;background:#f2f2f5;cursor:pointer">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  /* Data Model + Local Storage */
+  const STORAGE_KEY = 'timeline_todo_v1';
+
+  let state = {
+    tasks: [], // {id, text, time, mood, completed, created}
+    filterMood: 'all',
+    search: ''
+  };
+
+  const demo = [
+    { text: "Morning", time: "09:00 AM", mood: "calm", completed: false },
+    { text: "Design New Graphic for the Client", time: "10:00 AM", mood: "creative", completed: false },
+    { text: "Client Mail", time: "12:00 PM", mood: "urgent", completed: false },
+    { text: "Quick Follow Up", time: "02:00 PM", mood: "quick", completed: false }
+  ];
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw){
+        state.tasks = demo.map(t => ({ ...t, id: id(), created: Date.now() }));
+        saveState();
+        return;
+      }
+      state = JSON.parse(raw);
+    } catch(e){
+      console.error(e);
+      state.tasks = demo.map(t => ({ ...t, id: id(), created: Date.now() }));
+    }
+  }
+  function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function id(){ return Math.random().toString(36).slice(2,9); }
+
+  /* DOM refs */
+  const taskList = document.getElementById('taskList');
+  const progressCircle = document.getElementById('progressCircle');
+  const ringCenter = document.getElementById('ringCenter');
+  const openAdd = document.getElementById('openAdd');
+  const modal = document.getElementById('modal');
+  const closeModal = document.getElementById('closeModal');
+  const saveTaskBtn = document.getElementById('saveTask');
+  const cancelTaskBtn = document.getElementById('cancelTask');
+  const taskText = document.getElementById('taskText');
+  const taskTime = document.getElementById('taskTime');
+  const taskMood = document.getElementById('taskMood');
+  const moodLegend = document.getElementById('moodLegend');
+  const searchInput = document.getElementById('search');
+  const clearCompleted = document.getElementById('clearCompleted');
+  const sortTime = document.getElementById('sortTime');
+  const resetBtn = document.getElementById('reset');
+
+  let editingId = null;
+
+  /* Helper functions (kept outside render) */
+  function moodClass(m){
+    if(m==='calm') return 'mood-calm';
+    if(m==='urgent') return 'mood-urgent';
+    if(m==='creative') return 'mood-creative';
+    if(m==='quick') return 'mood-quick';
+    return '';
+  }
+  function pointBg(m){
+    if(m==='calm') return '#7ecbff';
+    if(m==='urgent') return '#ff7b9b';
+    if(m==='creative') return '#ffd36a';
+    if(m==='quick') return '#83e9a1';
+    return '#bbb';
+  }
+  function capitalize(s){ if(!s) return ''; return s[0].toUpperCase() + s.slice(1); }
+
+  /* Rendering */
+  function render(){
+    taskList.innerHTML = '';
+
+    let tasks = state.tasks.slice();
+
+    if(state.filterMood !== 'all') tasks = tasks.filter(t => t.mood === state.filterMood);
+    if(state.search && state.search.trim() !== '') {
+      const s = state.search.toLowerCase();
+      tasks = tasks.filter(t => (t.text + ' ' + t.time + ' ' + t.mood).toLowerCase().includes(s));
+    }
+
+    // sort by created (older first) by default
+    tasks.sort((a,b) => a.created - b.created);
+
+    tasks.forEach((t, idx) => {
+      const card = document.createElement('div');
+      card.className = 'task-card ' + moodClass(t.mood) + (t.completed ? ' completed' : '');
+      card.setAttribute('data-id', t.id);
+
+      const point = document.createElement('div');
+      point.className = 'task-point';
+      point.textContent = (idx + 1);
+      point.style.background = pointBg(t.mood);
+      card.appendChild(point);
+
+      const left = document.createElement('div');
+      left.className = 'task-left';
+      const title = document.createElement('div');
+      title.className = 'task-title';
+      title.textContent = t.text;
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+      meta.innerHTML = `<span class="time-bubble">${t.time || '—'}</span> &nbsp; • &nbsp; <strong style="opacity:.9">${capitalize(t.mood)}</strong>`;
+      left.appendChild(title);
+      left.appendChild(meta);
+      card.appendChild(left);
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const toggle = document.createElement('button');
+      toggle.className = 'icon-btn';
+      toggle.innerHTML = t.completed ? '✔' : '○';
+      toggle.title = t.completed ? 'Mark Uncomplete' : 'Mark Complete';
+      toggle.onclick = (e) => { e.stopPropagation(); toggleComplete(t.id, card); };
+
+      const edit = document.createElement('button');
+      edit.className = 'icon-btn';
+      edit.innerHTML = '✎';
+      edit.title = 'Edit';
+      edit.onclick = (e) => { e.stopPropagation(); openEdit(t.id); };
+
+      const del = document.createElement('button');
+      del.className = 'icon-btn';
+      del.innerHTML = '🗑';
+      del.title = 'Delete';
+      del.onclick = (e) => { e.stopPropagation(); removeTask(t.id); };
+
+      actions.appendChild(toggle);
+      actions.appendChild(edit);
+      actions.appendChild(del);
+      card.appendChild(actions);
+
+      // clicking the entire card toggles completion
+      card.addEventListener('click', () => toggleComplete(t.id, card));
+
+      taskList.appendChild(card);
+    });
+
+    updateProgress();
+  }
+
+  /* Actions */
+  function openModal(){
+    editingId = null;
+    taskText.value = '';
+    taskTime.value = '';
+    taskMood.value = 'calm';
+    document.getElementById('modalTitle').textContent = 'Create Task';
+    modal.style.display = 'flex';
+  }
+  function closeModalFn(){ modal.style.display = 'none'; editingId = null; }
+
+  openAdd.addEventListener('click', openModal);
+  closeModal.addEventListener('click', closeModalFn);
+  cancelTaskBtn.addEventListener('click', closeModalFn);
+
+  saveTaskBtn.addEventListener('click', () => {
+    const text = taskText.value.trim();
+    const time = taskTime.value.trim();
+    const mood = taskMood.value;
+
+    if(!text){ alert('Please add a task title'); return; }
+
+    if(editingId){
+      const t = state.tasks.find(x => x.id === editingId);
+      if(t){ t.text = text; t.time = time; t.mood = mood; }
+    } else {
+      state.tasks.push({ id: id(), text, time, mood, completed:false, created: Date.now() });
+    }
+    saveState(); closeModalFn(); render();
+  });
+
+  function openEdit(idVal){
+    const t = state.tasks.find(x => x.id === idVal);
+    if(!t) return;
+    editingId = idVal;
+    taskText.value = t.text;
+    taskTime.value = t.time;
+    taskMood.value = t.mood;
+    document.getElementById('modalTitle').textContent = 'Edit Task';
+    modal.style.display = 'flex';
+  }
+
+  function toggleComplete(idVal, cardEl){
+    const t = state.tasks.find(x => x.id === idVal);
+    if(!t) return;
+    t.completed = !t.completed;
+    saveState();
+
+    const el = cardEl || document.querySelector(`.task-card[data-id="${idVal}"]`);
+    if(!el){ render(); return; }
+
+    if(t.completed){
+      el.style.transition = 'transform .6s cubic-bezier(.2,.9,.2,1), opacity .4s';
+      el.style.transform = 'translateX(40px)';
+      el.style.opacity = '0.48';
+      el.classList.add('completed');
+    } else {
+      el.style.transform = '';
+      el.style.opacity = '';
+      el.classList.remove('completed');
+    }
+    updateProgress();
+  }
+
+  function removeTask(idVal){
+    state.tasks = state.tasks.filter(t => t.id !== idVal);
+    saveState(); render();
+  }
+
+  clearCompleted.addEventListener('click', () => {
+    state.tasks = state.tasks.filter(t => !t.completed);
+    saveState(); render();
+  });
+
+  sortTime.addEventListener('click', () => {
+    state.tasks.sort((a,b) => (a.time || '').localeCompare(b.time || ''));
+    saveState(); render();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    state.tasks = demo.map(t => ({ ...t, id: id(), created: Date.now(), completed:false }));
+    saveState(); render();
+  });
+
+  moodLegend.addEventListener('click', (e) => {
+    const m = e.target.getAttribute('data-mood');
+    if(!m) return;
+    state.filterMood = m;
+    Array.from(moodLegend.children).forEach(c => c.classList.toggle('active', c.getAttribute('data-mood') === m));
+    render();
+  });
+
+  searchInput.addEventListener('input', (e) => {
+    state.search = e.target.value;
+    render();
+  });
+
+  /* Progress ring */
+  function updateProgress(){
+    const total = state.tasks.length;
+    const done = state.tasks.filter(t => t.completed).length;
+    const percent = total === 0 ? 0 : Math.round((done/total) * 100);
+
+    const circ = 2 * Math.PI * 34;
+    const offset = circ - (percent/100) * circ;
+    progressCircle.style.strokeDashoffset = offset;
+    ringCenter.textContent = percent + '%';
+  }
+
+  /* Init */
+  loadState();
+  render();
+
+  /* Modal UX and keyboard */
+  modal.addEventListener('click', (e) => { if(e.target === modal) closeModalFn(); });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && modal.style.display === 'flex') closeModalFn();
+    if(e.key === 'Enter' && modal.style.display === 'flex') saveTaskBtn.click();
+  });
+</script>
+</body>
+</html>
